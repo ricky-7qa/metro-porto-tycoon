@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101c2c">
+<title>Metro Porto Tycoon</title>
+<style>
+:root{--bg:#0b1421;--panel:#142235;--panel2:#1a2b41;--line:#2a3c52;--text:#f4f7fb;--muted:#91a2b7;--blue:#36a9e8;--mint:#5ee0b0;--gold:#ffc66d;--red:#ff7f87}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -15%,#203d58 0,transparent 42%),var(--bg);color:var(--text);font:15px/1.45 Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}
+button{font:inherit;cursor:pointer;border:0;color:inherit}.shell{max-width:1320px;margin:auto;padding:22px 26px 36px}
+header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}.brand{display:flex;align-items:center;gap:12px}.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(145deg,#35b6ee,#1672b9);display:grid;place-items:center;box-shadow:0 8px 24px #1688c544}.logo svg{width:28px}.brand h1{font-size:19px;letter-spacing:-.5px;margin:0}.brand p{margin:2px 0 0;color:var(--muted);font-size:12px}.header-right{display:flex;align-items:center;gap:10px}.day{padding:9px 13px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:12px}.profile{width:38px;height:38px;border-radius:50%;background:#263b53;display:grid;place-items:center;font-weight:800;color:#9bdcff}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:18px}.stat,.panel{background:linear-gradient(145deg,#17283c,#122033);border:1px solid #26394e;border-radius:17px;box-shadow:0 12px 30px #00000018}.stat{padding:15px 17px;min-height:91px}.stat-top{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px}.stat-icon{width:29px;height:29px;border-radius:9px;background:#233b52;display:grid;place-items:center;color:#8fd7ff}.stat strong{display:block;font-size:23px;letter-spacing:-.8px;margin-top:5px}.positive{color:var(--mint);font-size:11px;margin-left:6px}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,.85fr);gap:16px}.panel{padding:19px}.panel-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}.eyebrow{font-size:10px;letter-spacing:1.6px;color:#7f9ab5;font-weight:800}.panel h2{font-size:17px;margin:3px 0 0;letter-spacing:-.35px}.pill{font-size:11px;padding:6px 9px;border-radius:99px;background:#193c50;color:#8edcff;white-space:nowrap}.map-wrap{background:linear-gradient(145deg,#102338,#0d1b2b);border:1px solid #233b53;border-radius:14px;overflow:hidden;position:relative}.map-top{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:11px;border-bottom:1px solid #21374d}.legend{display:flex;gap:13px}.legend span{display:flex;align-items:center;gap:6px}.dot{width:7px;height:7px;border-radius:50%;background:#ef9c48}.dot.open{background:var(--mint)}svg.map{width:100%;height:auto;display:block;min-height:270px}.map .route{fill:none;stroke:#e45d9d;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;opacity:.9}.map .branch{fill:none;stroke:#e45d9d;stroke-width:7;stroke-linecap:round;opacity:.25}.station{cursor:pointer}.station circle{fill:#122338;stroke:#91a8bd;stroke-width:3}.station.open circle{fill:var(--mint);stroke:#d9fff1;stroke-width:3}.station.current circle{fill:#fff;stroke:var(--blue);stroke-width:5}.station.locked{opacity:.55}.station text{fill:#c5d3e2;font-size:12px;font-weight:600}.station.current text{fill:#fff}.map-label{fill:#64819c;font-size:10px;letter-spacing:1.8px;font-weight:800}.map-note{padding:10px 14px;border-top:1px solid #21374d;color:var(--muted);font-size:11px}
+.bottom-grid{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin-top:14px}.mini{padding:15px;background:#192b40;border:1px solid #2a4057;border-radius:14px}.mini h3{margin:0 0 5px;font-size:13px}.mini p{margin:0;color:var(--muted);font-size:11px}.progress{height:6px;background:#30445a;border-radius:99px;margin-top:12px;overflow:hidden}.progress i{display:block;height:100%;background:linear-gradient(90deg,#35a9e8,#65e1b5);border-radius:99px;width:5%}
+.side{display:flex;flex-direction:column;gap:14px}.action{width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 14px;border-radius:12px;background:#21364c;border:1px solid #344d65;text-align:left;margin-top:9px;transition:.18s}.action:hover{transform:translateY(-1px);background:#29435c}.action.primary{background:linear-gradient(100deg,#1685c6,#236fae);border-color:#39a9e7;box-shadow:0 8px 20px #087ec333}.action:disabled{opacity:.4;cursor:not-allowed;transform:none}.action b{font-size:13px;display:block}.action small{font-size:10px;color:#a8bed2;display:block;margin-top:2px}.cost{font-size:12px;font-weight:800;color:var(--gold);white-space:nowrap}.mission{background:linear-gradient(125deg,#183b4b,#1b3148);border-color:#2d596b}.mission .big{font-size:23px;font-weight:800;margin:8px 0 1px}.mission .sub{font-size:11px;color:#a8c0d0}.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);opacity:0;background:#e8fff6;color:#102b28;padding:11px 16px;border-radius:12px;font-size:13px;font-weight:750;box-shadow:0 10px 35px #0007;transition:.25s;pointer-events:none;z-index:5}.toast.show{opacity:1;transform:translate(-50%,0)}
+nav{display:flex;gap:7px;margin-bottom:15px}.tab{background:transparent;color:var(--muted);padding:8px 12px;border-radius:9px;font-size:12px}.tab.active{background:#203a53;color:#e8f6ff}.footer{color:#60758b;text-align:center;font-size:10px;margin-top:20px}
+@media(max-width:850px){.shell{padding:17px 14px 28px}.layout{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.side{display:grid;grid-template-columns:1fr 1fr}.mission{grid-column:1/-1}.panel{padding:15px}.day{display:none}}
+@media(max-width:480px){.brand h1{font-size:16px}.brand p{font-size:10px}.stats{gap:8px}.stat{padding:12px;min-height:82px}.stat strong{font-size:20px}.layout{gap:11px}.side{grid-template-columns:1fr}.mission{grid-column:auto}.bottom-grid{gap:8px}.mini{padding:12px}.map-top{font-size:10px}.map .station text{font-size:11px}}
+</style>
+</head>
+<body>
+<div class="shell">
+<header>
+ <div class="brand"><div class="logo"><svg viewBox="0 0 32 32" fill="none"><path d="M7 25V9a9 9 0 0 1 18 0v16M11 25V10a5 5 0 0 1 10 0v15M5 25h22M11 19h10" stroke="white" stroke-width="2.4" stroke-linecap="round"/><circle cx="11" cy="27" r="1.5" fill="#bff3ff"/><circle cx="21" cy="27" r="1.5" fill="#bff3ff"/></svg></div><div><h1>METRO PORTO TYCOON</h1><p>Build the network. Move the city.</p></div></div>
+ <div class="header-right"><div class="day">YEAR 1 · SPRING</div><div class="profile">MP</div></div>
+</header>
+<section class="stats">
+ <div class="stat"><div class="stat-top"><span>COMPANY BALANCE</span><span class="stat-icon">€</span></div><strong id="money">€ 5,000</strong></div>
+ <div class="stat"><div class="stat-top"><span>PASSENGERS</span><span class="stat-icon">♙</span></div><strong id="passengers">0 <span class="positive">this run</span></strong></div>
+ <div class="stat"><div class="stat-top"><span>ACTIVE TRAINS</span><span class="stat-icon">▰</span></div><strong id="trains">1</strong></div>
+ <div class="stat"><div class="stat-top"><span>NETWORK</span><span class="stat-icon">⌁</span></div><strong id="network">1 <span class="positive">station</span></strong></div>
+</section>
+<nav><button class="tab active">Overview</button><button class="tab" onclick="showToast('More management screens are coming soon.')">Network</button><button class="tab" onclick="showToast('Fleet management is coming soon.')">Fleet</button><button class="tab" onclick="showToast('Upgrades are coming soon.')">Upgrades</button></nav>
+<div class="layout">
+ <main>
+  <section class="panel">
+   <div class="panel-head"><div><div class="eyebrow">YOUR TRANSPORT EMPIRE</div><h2>Metro network</h2></div><span class="pill">LINE A · BLUE</span></div>
+   <div class="map-wrap">
+    <div class="map-top"><span>PORTO METROPOLITAN AREA</span><div class="legend"><span><i class="dot open"></i>Unlocked</span><span><i class="dot"></i>Locked</span></div></div>
+    <svg class="map" viewBox="0 0 760 430" role="img" aria-label="Schematic map of the first Metro do Porto line">
+     <defs><pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse"><path d="M32 0H0V32" fill="none" stroke="#1b3045" stroke-width="1"/></pattern></defs>
+     <rect width="760" height="430" fill="url(#grid)"/>
+     <path d="M40 340 C110 320 125 280 185 265 S285 230 340 190 S450 155 510 130 S620 110 710 70" fill="none" stroke="#29435a" stroke-width="30" opacity=".18"/>
+     <text x="35" y="42" class="map-label">MATOSINHOS</text><text x="555" y="40" class="map-label">PORTO</text><text x="530" y="400" class="map-label">CITY CENTRE</text>
+     <path class="branch" d="M62 348 L140 318 L205 290 L270 260 L330 226 L390 195 L450 165 L510 135 L575 105 L650 72 L710 45"/>
+     <path class="route" id="route" d="M62 348 L140 318 L205 290 L270 260 L330 226 L390 195 L450 165 L510 135 L575 105 L650 72 L710 45" stroke-dasharray="0 0"/>
+     <g id="stations"></g>
+     <g opacity=".7"><path d="M80 80l80 0M95 88l65 0M600 300l75 -22M610 310l55 -16" stroke="#38536b" stroke-width="3" stroke-linecap="round"/><circle cx="690" cy="278" r="25" fill="#1b3449"/><path d="M680 278h20m-10 -10v20" stroke="#52718a" stroke-width="2"/></g>
+    </svg>
+    <div class="map-note">Schematic route · Stations unlock one by one as your company grows.</div>
+   </div>
+   <div class="bottom-grid">
+    <div class="mini"><h3>Line A progress</h3><p id="progressText">1 of 19 stations unlocked</p><div class="progress"><i id="progressBar"></i></div></div>
+    <div class="mini"><h3>Next milestone</h3><p id="milestone">Unlock Matosinhos Sul to expand your route.</p></div>
+   </div>
+  </section>
+ </main>
+ <aside class="side">
+  <section class="panel"><div class="eyebrow">OPERATIONS</div><h2>Run your service</h2><p style="font-size:12px;color:var(--muted);margin:7px 0 0">Send trains out and collect ticket revenue from your passengers.</p>
+   <button class="action primary" id="runBtn" onclick="runService()"><span><b>▶ Run metro service</b><small>Operate your current route</small></span><span class="cost">+€110</span></button>
+   <button class="action" onclick="unlockStation()" id="unlockBtn"><span><b>＋ Unlock next station</b><small id="unlockName">Matosinhos Sul</small></span><span class="cost" id="unlockCost">€450</span></button>
+   <button class="action" onclick="buyTrain()" id="trainBtn"><span><b>＋ Purchase a train</b><small>Increase passenger capacity</small></span><span class="cost" id="trainCost">€1,500</span></button>
+  </section>
+  <section class="panel mission"><div class="eyebrow">COMPANY OBJECTIVE</div><h2>First steps in Porto</h2><div class="big" id="objectiveCount">0 / 3</div><div class="sub">Run 3 metro services to establish your company.</div><div class="progress"><i id="objectiveBar"></i></div></section>
+  <section class="panel"><div class="eyebrow">COMPANY REPORT</div><h2>Today's performance</h2><div style="display:flex;justify-content:space-between;margin-top:14px;font-size:12px"><span style="color:var(--muted)">Services operated</span><b id="services">0</b></div><div style="display:flex;justify-content:space-between;margin-top:10px;font-size:12px"><span style="color:var(--muted)">Total earned</span><b id="earned" style="color:var(--mint)">€0</b></div><div style="display:flex;justify-content:space-between;margin-top:10px;font-size:12px"><span style="color:var(--muted)">Operating costs</span><b id="costs" style="color:var(--gold)">€0</b></div></section>
+ </aside>
+</div>
+<div class="footer">METRO PORTO TYCOON · EARLY ACCESS PROTOTYPE · YOUR CITY, YOUR NETWORK</div>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const stations=["Senhor de Matosinhos","Matosinhos Sul","Câmara de Matosinhos","Mercado","Brito Capelo","Matosinhos","Parque Real","Pedro Hispano","Estádio do Mar","Vasco da Gama","Senhora da Hora","Sete Bicas","Viso","Ramalde","Francos","Casa da Música","Carolina Michaelis","Lapa","Trindade"];
+const coords=[[62,348],[140,318],[205,290],[270,260],[330,226],[390,195],[450,165],[510,135],[575,105],[650,72],[710,45],[710,45],[710,45],[710,45],[710,45],[710,45],[710,45],[710,45],[710,45]];
+let game=JSON.parse(localStorage.getItem("metroPortoTycoonSave")||"null")||{money:5000,unlocked:1,trains:1,passengers:0,services:0,earned:0,costs:0};
+const fmt=n=>"€ "+Math.floor(n).toLocaleString("en-GB");
+function save(){localStorage.setItem("metroPortoTycoonSave",JSON.stringify(game));render()}
+function showToast(t){const el=document.getElementById("toast");el.textContent=t;el.classList.add("show");clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>el.classList.remove("show"),2100)}
+function nextStationCost(){return 450+(game.unlocked-1)*260}
+function nextTrainCost(){return 1500+(game.trains-1)*1100}
+function runService(){const revenue=110+(game.unlocked-1)*45+(game.trains-1)*85;const cost=35+(game.trains-1)*20;game.money+=revenue-cost;game.passengers+=24+(game.unlocked-1)*9+(game.trains-1)*18;game.services++;game.earned+=revenue;game.costs+=cost;save();showToast("Service complete! "+fmt(revenue-cost)+" net revenue.") }
+function unlockStation(){if(game.unlocked>=stations.length){showToast("All Line A stations are unlocked!");return}const cost=nextStationCost();if(game.money<cost){showToast("Not enough funds. Run another service.");return}game.money-=cost;game.unlocked++;save();showToast(stations[game.unlocked-1]+" is now open!")}
+function buyTrain(){const cost=nextTrainCost();if(game.money<cost){showToast("Not enough funds. Run another service.");return}game.money-=cost;game.trains++;save();showToast("New train added to your fleet!")}
+function render(){document.getElementById("money").textContent=fmt(game.money);document.getElementById("passengers").innerHTML=game.passengers.toLocaleString("en-GB")+' <span class="positive">total</span>';document.getElementById("trains").textContent=game.trains;document.getElementById("network").innerHTML=game.unlocked+' <span class="positive">stations</span>';document.getElementById("progressText").textContent=game.unlocked+" of "+stations.length+" stations unlocked";document.getElementById("progressBar").style.width=(game.unlocked/stations.length*100)+"%";document.getElementById("milestone").textContent=game.unlocked<stations.length?"Unlock "+stations[game.unlocked]+" to expand your route.":"Line A fully unlocked!";document.getElementById("unlockName").textContent=game.unlocked<stations.length?stations[game.unlocked]:"All stations unlocked";document.getElementById("unlockCost").textContent=game.unlocked<stations.length?fmt(nextStationCost()):"DONE";document.getElementById("unlockBtn").disabled=game.unlocked>=stations.length||game.money<nextStationCost();document.getElementById("trainCost").textContent=fmt(nextTrainCost());document.getElementById("trainBtn").disabled=game.money<nextTrainCost();document.getElementById("services").textContent=game.services;document.getElementById("earned").textContent=fmt(game.earned);document.getElementById("costs").textContent=fmt(game.costs);document.getElementById("objectiveCount").textContent=Math.min(game.services,3)+" / 3";document.getElementById("objectiveBar").style.width=Math.min(game.services/3*100,100)+"%";document.getElementById("runBtn").querySelector(".cost").textContent="+"+fmt(110+(game.unlocked-1)*45+(game.trains-1)*85-(35+(game.trains-1)*20));drawStations()}
+function drawStations(){const g=document.getElementById("stations");g.innerHTML="";const positions=[[62,348],[140,318],[205,290],[270,260],[330,226],[390,195],[450,165],[510,135],[575,105],[650,72],[710,45],[655,190],[590,225],[520,260],[450,295],[370,325],[280,350],[190,375],[95,395]];const ns=stations.map((name,i)=>{const [x,y]=positions[i];const status=i<game.unlocked?"open":"locked";return '<g class="station '+status+(i===game.unlocked-1?' current':'')+'" transform="translate('+x+' '+y+')" ><circle r="8"></circle><text x="'+(x>600?-10:13)+'" y="'+(y<80? -15: -13)+'" text-anchor="'+(x>600?'end':'start')+'">'+name+'</text></g>'}).join("");g.innerHTML=ns;const path="M62 348 L140 318 L205 290 L270 260 L330 226 L390 195 L450 165 L510 135 L575 105 L650 72 L710 45";document.getElementById("route").setAttribute("d",path)}
+render();
+</script>
+</body></html>
