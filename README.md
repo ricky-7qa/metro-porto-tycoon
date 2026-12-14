@@ -29,3 +29,8 @@ The GitHub Actions workflow in `.github/workflows/pages.yml` publishes the site 
 ## Notes
 
 This is an evolving prototype. The current economy and passenger count are basic placeholders; the other management tabs are not implemented yet.
+
+
+## Network data
+
+The station and line network is maintained in `data/metro-network.js` and rendered by `game.js`.
