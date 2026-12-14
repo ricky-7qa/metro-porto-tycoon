@@ -35,8 +35,8 @@ function styleForStation(s){
  const idx=lineAIndex.get(s.id);
  if(idx!==undefined&&idx<state.unlocked)return {radius:idx===0?7:5,color:'#fff',weight:2,fillColor:'#20a879',fillOpacity:1};
  if(idx!==undefined&&idx===state.unlocked)return {radius:6,color:'#fff',weight:2,fillColor:'#ffb84d',fillOpacity:1};
- const fill=s.routes.length>1?'#29495d':(lineColors[s.routes[0]]||'#718394');
- return {radius:s.routes.length>1?6:4,color:'#fff',weight:2,fillColor:fill,fillOpacity:1};
+ if(s.routes.length>1)return {radius:6,color:'#203b4d',weight:2.5,fillColor:'#fff',fillOpacity:1};
+ return {radius:4.5,color:'#fff',weight:1.8,fillColor:lineColors[s.routes[0]]||'#718394',fillOpacity:1};
 }
 function refreshMarkers(){
  networkData.stations.forEach(s=>{const m=markersById[s.id];if(m)m.setStyle(styleForStation(s));});
@@ -54,19 +54,43 @@ function choose(id){
  document.getElementById('connect').textContent='Build · €250';
  markersById[id].openTooltip();
 }
+function offsetRoute(coords,offsetMeters){
+ if(!offsetMeters)return coords;
+ return coords.map((point,index)=>{
+  const previous=coords[Math.max(0,index-1)],next=coords[Math.min(coords.length-1,index+1)];
+  const latitude=point[0]*Math.PI/180;
+  let dx=(next[1]-previous[1])*111320*Math.cos(latitude);
+  let dy=(next[0]-previous[0])*110540;
+  if(dx<0||(Math.abs(dx)<0.001&&dy<0)){dx=-dx;dy=-dy;}
+  const length=Math.hypot(dx,dy)||1;
+  const normalX=-dy/length,normalY=dx/length;
+  return [point[0]+normalY*offsetMeters/110540,point[1]+normalX*offsetMeters/(111320*Math.cos(latitude))];
+ });
+}
 function drawNetwork(){
+ const offsets={MA:-8,MB:-4,MC:0,MD:0,ME:4,MF:8};
  networkData.lines.forEach(l=>{
-  const coords=decodePolyline(l.poly);
-  const layer=L.polyline(coords,{color:l.color,weight:4,opacity:.92,lineCap:'round',lineJoin:'round'}).addTo(map);
-  routeLayers.push({id:l.id,layer});
+  const coords=offsetRoute(decodePolyline(l.poly),offsets[l.id]||0);
+  const casing=L.polyline(coords,{color:'#fff',weight:7,opacity:.96,lineCap:'round',lineJoin:'round',smoothFactor:.5}).addTo(map);
+  const layer=L.polyline(coords,{color:l.color,weight:3.4,opacity:.98,lineCap:'round',lineJoin:'round',smoothFactor:.5}).addTo(map);
+  routeLayers.push({id:l.id,layer,casing});
  });
  networkData.stations.forEach(s=>{
   const m=L.circleMarker([s.lat,s.lon],styleForStation(s)).addTo(map);
   const lineNames=s.routes.map(id=>id.replace('M','')).join(' · ');
-  m.bindTooltip(s.name+' · '+lineNames,{direction:'top',offset:[0,-7],className:'station-label'});
+  m.bindTooltip(s.name+' · Line '+lineNames,{permanent:true,direction:'top',offset:[0,-8],className:'station-label'});
   m.on('click',()=>choose(s.id));
   markersById[s.id]=m;
  });
+ function updateStationLabels(){
+  const show=map.getZoom()>=13;
+  Object.values(markersById).forEach(marker=>{
+   if(show){if(!marker.isTooltipOpen())marker.openTooltip();}
+   else if(marker.isTooltipOpen())marker.closeTooltip();
+  });
+ }
+ map.on('zoomend',updateStationLabels);
+ updateStationLabels();
 }
 function render(){
  moneyEl.textContent=fmt(state.money);
@@ -101,7 +125,8 @@ document.getElementById('lineLegend').innerHTML=networkData.lines.map(l=>'<span>
 drawNetwork();
 render();
 fitNetwork();
-document.getElementById('lineLegend').innerHTML=networkData.lines.map(l=>'<button class="line-btn" data-line="'+l.id+'"><i class="line-dot" style="background:'+l.color+'"></i>Line '+l.short+'</button>').join('');
+document.getElementById('lineLegend').innerHTML=networkData.lines.map(l=>'<button class="line-btn" data-line="'+l.id+'"><i class="line-dot" style="background:'+l.color+'"></i><span><b>Line '+l.short+'</b><small>'+l.name+'</small></span></button>').join('');
+ document.getElementById('lineLegend').addEventListener('click',e=>{const b=e.target.closest('[data-line]');if(!b)return;const id=b.dataset.line;const item=routeLayers.find(x=>x.id===id);if(!item)return;const visible=map.hasLayer(item.layer);if(visible){map.removeLayer(item.layer);map.removeLayer(item.casing);b.classList.add('off')}else{item.casing.addTo(map);item.layer.addTo(map);b.classList.remove('off')}});
 document.getElementById('lineLegend').addEventListener('click',e=>{const b=e.target.closest('[data-line]');if(!b)return;const id=b.dataset.line;const item=routeLayers.find(x=>x.id===id);if(!item)return;if(map.hasLayer(item.layer)){map.removeLayer(item.layer);b.classList.add('off')}else{item.layer.addTo(map);b.classList.remove('off')}});
 document.getElementById('closeBuild').onclick=()=>{document.getElementById('buildCard').style.display='none';selected=null;document.getElementById('connect').disabled=true};
 document.getElementById('connect').addEventListener('click',()=>{document.getElementById('buildCard').style.display='none'});
