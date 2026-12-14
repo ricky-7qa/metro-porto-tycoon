@@ -297,7 +297,7 @@ window.METRO_NETWORK_DATA = {
     },
     {
       "id": "M5725",
-      "name": "NorteShopping I Sete Bicas",
+      "name": "NorteShopping / Sete Bicas",
       "lat": 41.18242,
       "lon": -8.652149,
       "routes": [
@@ -459,7 +459,7 @@ window.METRO_NETWORK_DATA = {
     },
     {
       "id": "M5742",
-      "name": "VC Fashion Outlet I Modivas",
+      "name": "VC Fashion Outlet – Modivas",
       "lat": 41.30049,
       "lon": -8.704004,
       "routes": [
@@ -640,7 +640,7 @@ window.METRO_NETWORK_DATA = {
     },
     {
       "id": "M5765",
-      "name": "Zona Indústrial",
+      "name": "Zona Industrial",
       "lat": 41.24397,
       "lon": -8.628555,
       "routes": [
@@ -1155,7 +1155,7 @@ window.METRO_NETWORK_DATA = {
     {
       "id": "MC",
       "short": "C",
-      "name": "ISMAI – Campanhã – Fórum Maia",
+      "name": "ISMAI – Campanhã",
       "color": "#A3BE31",
       "poly": "{edzF~~ks@~Vbi@cLp`@cEdn@sNfTe]jm@eHpa@oKtd@a^lq@im@z`@cz@z_Aob@nM{d@bG{g@}d@an@cOgu@ke@}`@kKwh@sjAab@oQky@z[a{@q@ix@weAoe@_I",
       "shapeDist": [
@@ -1285,7 +1285,7 @@ window.METRO_NETWORK_DATA = {
     {
       "id": "MD",
       "short": "D",
-      "name": "Hospital São João – Vila d'Este – Santo Ovídio",
+      "name": "Hospital São João – Vila d'Este",
       "color": "#EBBC14",
       "poly": "_bzyFnnls@~BuF@gAo@kAoDaDq@OwB\\gBxAgEfB}MzJiJtLs]pv@q@lOPlGQzFiAfDmBlBmBl@otAmFqU`BgYpGedAxSwUVcVgI{]_@kWm]cYic@mZv@o[l]wj@tDqKgM",
       "shapeDist": [
@@ -1403,7 +1403,7 @@ window.METRO_NETWORK_DATA = {
     {
       "id": "ME",
       "short": "E",
-      "name": "Aeroporto – Estádio do Dragão – Trindade",
+      "name": "Aeroporto – Estádio do Dragão",
       "color": "#736EB0",
       "poly": "wbuzF~f|s@iFeeAv_@cIzhByKraBjEhe@h@zd@cGnb@oMbz@{_Ahm@{`@`^mq@nKud@dHqa@d]km@rNgTbEen@bLq`@_Wci@s~@{V",
       "shapeDist": [
