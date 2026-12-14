@@ -1,29 +1,38 @@
 import { readFileSync, writeFileSync } from "node:fs";
 
 const FILE = "data/metro-network.js";
-const API = "https://openstreetmap.tools/api/route_master/";
-const ROUTE_MASTERS = {
-  MA: 6064925,
-  MB: 6161229,
-  MC: 6065645,
-  MD: 6063097,
-  ME: 6063237,
-  MF: 6064751,
+const API = "https://openstreetmap.tools/api/route/";
+const ROUTE_RELATIONS = {
+  MA: 2174525,
+  MB: 2904254,
+  MC: 6065644,
+  MD: 2567504,
+  ME: 15866973,
+  MF: 2465891,
 };
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
-async function getRouteMaster(id) {
+
+async function getRoute(id) {
   let lastError;
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const response = await fetch(API + id, {
-        headers: { "accept": "application/json", "user-agent": "Metro-Porto-Tycoon/1.0 (route geometry import)" }
+        headers: {
+          accept: "application/json",
+          "user-agent": "Metro-Porto-Tycoon/1.0 (OpenStreetMap route geometry import)"
+        }
       });
+      if (response.status === 404) throw new Error(`OSM route relation ${id} was not found`);
+      if (response.status === 429 || response.status >= 500) {
+        throw new Error(`Temporary OSM geometry API response: HTTP ${response.status}`);
+      }
       if (!response.ok) throw new Error(`HTTP ${response.status} for relation ${id}`);
       return await response.json();
     } catch (error) {
       lastError = error;
-      await sleep(1200 * (attempt + 1));
+      if (/was not found/.test(error.message)) throw error;
+      if (attempt < 2) await sleep(2500 * (attempt + 1));
     }
   }
   throw lastError;
@@ -38,7 +47,7 @@ function haversine(a, b) {
   return 6371000 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
 }
 
-function pointToSegmentMeters(point, a, b) {
+function pointToSegment(point, a, b) {
   const rad = Math.PI / 180;
   const cosLat = Math.cos(point[0] * rad);
   const ax = (a[1] - point[1]) * rad * 6371000 * cosLat;
@@ -48,13 +57,20 @@ function pointToSegmentMeters(point, a, b) {
   const dx = bx - ax, dy = by - ay;
   const denom = dx * dx + dy * dy;
   const t = denom ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / denom)) : 0;
-  return Math.hypot(ax + t * dx, ay + t * dy);
+  const projected = [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t
+  ];
+  return { distance: Math.hypot(ax + t * dx, ay + t * dy), t, point: projected };
 }
 
-function nearestDistance(point, coords) {
-  let best = Infinity;
+function nearestProjection(point, coords) {
+  let best = { distance: Infinity, position: 0, point: null };
   for (let i = 1; i < coords.length; i++) {
-    best = Math.min(best, pointToSegmentMeters(point, coords[i - 1], coords[i]));
+    const p = pointToSegment(point, coords[i - 1], coords[i]);
+    if (p.distance < best.distance) {
+      best = { distance: p.distance, position: i - 1 + p.t, point: p.point };
+    }
   }
   return best;
 }
@@ -66,54 +82,67 @@ function lineGeometry(route) {
   );
   if (!feature) return null;
   let raw = feature.geometry.coordinates;
-  if (feature.geometry.type === "MultiLineString") {
-    raw = raw.flat();
-  }
+  if (feature.geometry.type === "MultiLineString") raw = raw.flat();
   const coords = raw
     .filter(p => Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]))
     .map(([lon, lat]) => [lat, lon]);
   return coords.length > 1 ? coords : null;
 }
 
-function bestGeometry(line, master, stations) {
+function bestGeometry(line, route, stations) {
   const stops = line.stops.map(stop => stations.get(stop.id));
   if (stops.some(stop => !stop)) throw new Error(`Missing station coordinate for ${line.id}`);
-  const start = [stops[0].lat, stops[0].lon];
-  const end = [stops.at(-1).lat, stops.at(-1).lon];
-  const candidates = [];
+  const stopCoords = stops.map(s => [s.lat, s.lon]);
+  const raw = lineGeometry(route);
+  if (!raw || raw.length < 20) {
+    throw new Error(`OSM route ${ROUTE_RELATIONS[line.id]} has no detailed LineString geometry`);
+  }
 
-  for (const route of master.routes || []) {
-    const coords = lineGeometry(route);
-    if (!coords || coords.length < 20) continue;
-    for (const reversed of [false, true]) {
-      const oriented = reversed ? [...coords].reverse() : coords;
-      const startGap = haversine(start, oriented[0]);
-      const endGap = haversine(end, oriented.at(-1));
-      const stopGaps = stops.map(s => nearestDistance([s.lat, s.lon], oriented));
-      const meanGap = stopGaps.reduce((sum, n) => sum + n, 0) / stopGaps.length;
-      const maxGap = Math.max(...stopGaps);
-      const score = startGap + endGap + meanGap * 2 + maxGap;
-      candidates.push({ oriented, startGap, endGap, meanGap, maxGap, score, routeName: route.name || "" });
-    }
+  const candidates = [];
+  for (const reversed of [false, true]) {
+    const coords = reversed ? [...raw].reverse() : raw;
+    const projections = stopCoords.map(point => nearestProjection(point, coords));
+    const ordered = projections.every((p, i) => i === 0 || p.position >= projections[i - 1].position - 0.01);
+    if (!ordered) continue;
+
+    const gaps = projections.map(p => p.distance);
+    const meanGap = gaps.reduce((sum, n) => sum + n, 0) / gaps.length;
+    const maxGap = Math.max(...gaps);
+    const score = meanGap * 2 + maxGap;
+    candidates.push({ coords, projections, meanGap, maxGap, score, reversed });
   }
 
   candidates.sort((a, b) => a.score - b.score);
   const best = candidates[0];
-  if (!best) throw new Error(`No usable OSM route geometry found for ${line.id} (relation ${ROUTE_MASTERS[line.id]})`);
-  if (best.startGap > 800 || best.endGap > 800 || best.meanGap > 180 || best.maxGap > 500) {
+  if (!best) throw new Error(`OSM route geometry for ${line.id} does not follow the existing station order`);
+  if (best.meanGap > 180 || best.maxGap > 500) {
     throw new Error(
-      `OSM geometry for ${line.id} did not align closely enough with the existing stops: ` +
-      `endpoints ${Math.round(best.startGap)}/${Math.round(best.endGap)}m, ` +
-      `mean stop gap ${Math.round(best.meanGap)}m, max ${Math.round(best.maxGap)}m. ` +
-      `Best relation: ${best.routeName}`
+      `OSM geometry for ${line.id} does not align closely enough with the existing stations: ` +
+      `mean offset ${Math.round(best.meanGap)}m, max offset ${Math.round(best.maxGap)}m`
     );
   }
 
-  // Preserve the station coordinates exactly; only add the route's track geometry.
-  const geometry = best.oriented.map(p => [Number(p[0].toFixed(6)), Number(p[1].toFixed(6))]);
-  if (haversine(start, geometry[0]) > 5) geometry.unshift(start);
-  if (haversine(end, geometry.at(-1)) > 5) geometry.push(end);
-  return { geometry, diagnostics: best };
+  const first = best.projections[0];
+  const last = best.projections.at(-1);
+  const geometry = [first.point];
+  for (let i = Math.floor(first.position) + 1; i < Math.ceil(last.position); i++) {
+    if (i > 0 && i < best.coords.length - 1) geometry.push(best.coords[i]);
+  }
+  geometry.push(last.point);
+
+  // The station records and coordinates are not changed. Route endpoints are
+  // attached to the existing station coordinates only for a clean map join.
+  const exact = [
+    stopCoords[0],
+    ...geometry.slice(1, -1),
+    stopCoords.at(-1)
+  ];
+  const cleaned = [];
+  for (const point of exact) {
+    const rounded = [Number(point[0].toFixed(6)), Number(point[1].toFixed(6))];
+    if (!cleaned.length || haversine(cleaned.at(-1), rounded) > 1) cleaned.push(rounded);
+  }
+  return { geometry: cleaned, meanGap: best.meanGap, maxGap: best.maxGap, reversed: best.reversed };
 }
 
 const source = readFileSync(FILE, "utf8");
@@ -124,18 +153,19 @@ const network = JSON.parse(source.slice(first, last + 1));
 const stations = new Map(network.stations.map(s => [s.id, s]));
 
 for (const line of network.lines) {
-  const relationId = ROUTE_MASTERS[line.id];
-  if (!relationId) throw new Error(`No OSM relation configured for ${line.id}`);
-  console.log(`Fetching OSM route geometry for line ${line.short} (relation ${relationId})...`);
-  const master = await getRouteMaster(relationId);
-  const result = bestGeometry(line, master, stations);
+  const relationId = ROUTE_RELATIONS[line.id];
+  if (!relationId) throw new Error(`No OSM route relation configured for ${line.id}`);
+  console.log(`Fetching OSM track geometry for line ${line.short} (relation ${relationId})...`);
+  const route = await getRoute(relationId);
+  const result = bestGeometry(line, route, stations);
   line.geometry = result.geometry;
   console.log(
     `  ${line.id}: ${result.geometry.length} track points; ` +
-    `mean station offset ${Math.round(result.diagnostics.meanGap)}m; ` +
-    `max ${Math.round(result.diagnostics.maxGap)}m; ` +
-    `route ${result.diagnostics.routeName}`
+    `mean station offset ${Math.round(result.meanGap)}m; ` +
+    `max ${Math.round(result.maxGap)}m; ` +
+    `direction reversed: ${result.reversed}`
   );
+  await sleep(2200);
 }
 
 if (network.lines.length !== 6 || network.lines.some(line => !Array.isArray(line.geometry) || line.geometry.length < 20)) {
