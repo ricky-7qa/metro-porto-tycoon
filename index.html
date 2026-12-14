@@ -107,7 +107,6 @@ function render(){
  moneyEl.textContent=fmt(state.money);
  countEl.textContent=state.unlocked;
  passEl.textContent=state.passengers.toLocaleString('en-GB');
- document.getElementById('routeStatus').textContent='LINE A · '+state.unlocked+' of '+lineAStops.length+' stations connected';
  refreshMarkers();
  if(state.unlocked>=lineAStops.length){
   document.getElementById('heading').textContent='Line A complete!';
@@ -133,16 +132,6 @@ document.getElementById('connect').onclick=()=>{
 document.getElementById('zoomIn').onclick=()=>map.zoomIn();
 document.getElementById('zoomOut').onclick=()=>map.zoomOut();
 document.getElementById('reset').onclick=fitNetwork;
-document.getElementById('resetGame').onclick=()=>{
- if(!confirm('Start a new game? Your current progress will be lost.'))return;
- state={version:2,unlocked:1,money:5000,passengers:0,connected:[]};
- selected=null;
- document.getElementById('connect').disabled=true;
- document.getElementById('connect').textContent='Connect next';
- document.getElementById('heading').textContent='Your first station';
- document.getElementById('message').textContent='Start at Senhor de Matosinhos. Select the next highlighted station on Line A.';
- save();toast('New game started.');
-};
 document.getElementById('lineLegend').innerHTML=networkData.lines.map(l=>'<span><i style="background:'+l.color+'"></i>'+l.short+'</span>').join('');
 drawNetwork();
 render();
