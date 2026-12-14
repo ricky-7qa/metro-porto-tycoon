@@ -99,7 +99,7 @@ function bestGeometry(line, master, stations) {
 
   candidates.sort((a, b) => a.score - b.score);
   const best = candidates[0];
-  if (!best) throw new Error(`No usable OSM route geometry found for ${line.id} (relation ${ROUTE_MASTERS[line.id})`);
+  if (!best) throw new Error(`No usable OSM route geometry found for ${line.id} (relation ${ROUTE_MASTERS[line.id]})`);
   if (best.startGap > 800 || best.endGap > 800 || best.meanGap > 180 || best.maxGap > 500) {
     throw new Error(
       `OSM geometry for ${line.id} did not align closely enough with the existing stops: ` +
