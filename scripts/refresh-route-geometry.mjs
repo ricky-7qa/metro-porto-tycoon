@@ -31,7 +31,7 @@ function haversine(a,b){
   const x=Math.sin(dLat/2)**2+Math.cos(a[0]*r)*Math.cos(b[0]*r)*Math.sin(dLon/2)**2;
   return 6371000*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x));
 }
-function key(point){return Number(point[0]).toFixed(7)+','+Number(point[1]).toFixed(7);}
+function key(point){const lat=Array.isArray(point)?point[0]:point.lat;const lon=Array.isArray(point)?point[1]:point.lon;return Number(lat).toFixed(7)+','+Number(lon).toFixed(7);}
 
 async function fetchTrackWays(){
   const query='[out:json][timeout:90];way["railway"~"^(light_rail|subway)$"]('+BBOX+');out geom;';
