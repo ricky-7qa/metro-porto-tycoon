@@ -9,8 +9,8 @@
 <style>
 :root{--ink:#172b3b;--muted:#718394;--blue:#16a4df;--sea:#b9e5f5;--green:#21a879}
 *{box-sizing:border-box}html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);background:#fff;overflow:hidden}
-#map{position:absolute;inset:0;background:#eaf4f7}
-.leaflet-container{font:inherit;background:#eaf4f7}.leaflet-control-attribution{font-size:9px!important}
+#map{position:absolute;inset:0;background:#fff}
+.leaflet-container{font:inherit;background:#fff}.leaflet-tile{filter:brightness(1.08) saturate(.82)}.leaflet-control-attribution{font-size:9px!important}
 .topbar{position:absolute;z-index:800;top:12px;left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;pointer-events:none}
 .brand,.stats,.toolbox,.hint{background:#fff;border:1px solid #e4ebef;border-radius:15px;box-shadow:0 4px 18px #18394a16;pointer-events:auto}
 .brand{padding:9px 13px;display:flex;align-items:center;gap:9px}.logo{width:32px;height:32px;border-radius:10px;background:#e5f6fd;color:#0789c2;display:grid;place-items:center;font-size:19px}.brand strong{display:block;font-size:13px;letter-spacing:.1px}.brand small{display:block;font-size:10px;color:var(--muted);margin-top:1px}
@@ -73,7 +73,7 @@ const stations=[
  ["Estádio do Dragão",41.16215,-8.58385]
 ];
 const map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([41.166,-8.635],12);
-L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',{subdomains:'abcd',maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a>'}).addTo(map);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{subdomains:['a','b','c'],maxZoom:19,crossOrigin:true,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'}).addTo(map);
 const saved=JSON.parse(localStorage.getItem('mptRealMapSave')||'null');
 let state=saved||{unlocked:1,money:5000,passengers:0,connected:[]};
 let markers=[],line=null,selected=null;
