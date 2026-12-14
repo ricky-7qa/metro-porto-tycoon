@@ -3,59 +3,36 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#0f172a">
 <title>Metro Porto Tycoon</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div id="map" aria-label="Mapa do jogo Metro Porto"></div>
-<div class="brand"><div class="logo">🚇</div><div><strong>METRO PORTO TYCOON</strong><small>Constrói a tua rede</small></div></div>
-<div class="topbar"><div class="top-center"><div class="level-badge">1</div><div class="level-info"><strong>PORTO · NÍVEL 1</strong><small>Desenvolvimento da rede</small><div class="progress"><i></i></div></div><div class="clock">12:00</div><div class="weather">☀️ 18°C</div></div></div>
-<aside class="side">
-  <section class="side-card">
-    <h3 class="side-title">VISÃO GERAL</h3>
-    <div class="metric"><span>🚉 Estações</span><b id="count">1</b></div>
-    <div class="metric"><span>👥 Passageiros</span><b id="passengers">0</b></div>
-    <div class="metric"><span>⭐ Avaliação</span><b>100%</b></div>
-    <div class="metric"><span>🚇 Linhas</span><b>6</b></div>
-  </section>
-  <section class="side-card">
-    <h3 class="side-title">LINHAS DO METRO</h3>
-    <div class="line-list" id="lineLegend"></div>
-  </section>
-  <section class="side-card rank-card">
-    <h3 class="side-title">OBJETIVOS</h3>
-    <div class="rank-row"><span>Ligar 10 estações</span><b>1/10</b></div>
-    <div class="rank-row"><span>Expandir a rede</span><b>1/85</b></div>
-    <div class="rank-row"><span>Passageiros transportados</span><b>0</b></div>
-  </section>
-</aside>
-<div class="toolbox"><button class="tool" id="zoomIn">+</button><button class="tool" id="zoomOut">−</button><button class="tool" id="reset">⌖</button></div>
+<div id="map"></div>
+
+<div class="hud">
+  <div class="money-box">
+    <span class="label">DINHEIRO</span>
+    <strong id="money">€800</strong>
+    <em id="income">+0 €/s</em>
+  </div>
+</div>
+
+<div class="zoom">
+  <button id="zoomIn">+</button>
+  <button id="zoomOut">−</button>
+</div>
+
 <div class="toast" id="toast"></div>
-<div class="build-card" id="buildCard">
-  <h2 id="heading">A tua primeira estação</h2>
-  <p id="message">Clica em Trindade e depois numa estação vizinha destacada a laranja para construir a ligação.</p>
-  <div class="build-actions">
-    <button class="primary" id="connect" disabled>Construir · €250</button>
-    <button class="secondary" id="closeBuild">Fechar</button>
-  </div>
+
+<div class="panel" id="panel">
+  <button class="close" id="closePanel">×</button>
+  <h2 id="panelTitle">Estação</h2>
+  <p id="panelInfo"></p>
+  <button class="action" id="actionBtn" disabled>Comprar</button>
 </div>
-<div class="bottom">
-  <div class="wallet">
-    <div><small>DINHEIRO DISPONÍVEL</small><strong id="money">€5.000</strong></div>
-    <em>↗ Pronto a expandir</em>
-  </div>
-  <nav class="nav" id="mainNav">
-    <button class="active" data-tab="map"><i>🗺️</i>Mapa</button>
-    <button data-tab="lines"><i>🚇</i>Linhas</button>
-    <button data-tab="trains"><i>🚆</i>Comboios</button>
-    <button data-tab="city"><i>🏙️</i>Cidade</button>
-    <button data-tab="upgrades"><i>⚙️</i>Melhorias</button>
-    <button data-tab="shop"><i>🛍️</i>Loja</button>
-    <button data-tab="tasks"><i>🏆</i>Tarefas</button>
-  </nav>
-</div>
+
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="data/metro-network.js"></script>
 <script src="game.js"></script>
