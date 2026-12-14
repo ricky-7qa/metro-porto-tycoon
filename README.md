@@ -1,20 +1,31 @@
 # Metro Porto Tycoon
 
-A browser-based metro management game prototype inspired by transport-management games, with an original interface and a schematic first version of Metro do Porto's Linha A.
+A browser-based Metro Porto management game prototype built with HTML, CSS, JavaScript and Leaflet.
 
-## Play locally
-Open the `index.html` file in a modern browser.
+## Run locally
 
-## First prototype features
-- Manage your starting metro company.
-- Run services to earn ticket revenue and carry passengers.
-- Unlock the next Linha A station.
-- Buy additional trains to increase capacity.
-- Automatic local save in the browser.
+Open `index.html` in a modern browser with an internet connection. The map uses Leaflet and OpenStreetMap tiles.
+
+## Project structure
+
+- `index.html` — page structure and interface elements.
+- `styles.css` — all visual styles and responsive layouts.
+- `game.js` — game state, map setup, station selection, construction, saving and interface events.
+- `data/metro-network.js` — Metro Porto station and line data used by the game.
+- `.github/workflows/pages.yml` — deploys the game to GitHub Pages.
+
+## Current prototype
+
+- Interactive map with 85 station records and 6 metro lines.
+- Station-by-station construction along Line A.
+- Starting balance of €5,000 and a €250 construction cost per station.
+- Local browser save using `localStorage`.
+- Line visibility controls and responsive mobile layout.
 
 ## Publish with GitHub Pages
-1. Open **Settings → Pages** in this repository.
-2. Set the build and deployment source to **GitHub Actions**.
-3. The workflow in `.github/workflows/pages.yml` publishes the site after a push to `main`.
 
-This is an early gameplay prototype. Station order and the schematic route will be refined as the network expands.
+The GitHub Actions workflow in `.github/workflows/pages.yml` publishes the site after changes are pushed to `main`.
+
+## Notes
+
+This is an evolving prototype. The current economy and passenger count are basic placeholders; the other management tabs are not implemented yet.
