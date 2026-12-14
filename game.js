@@ -54,27 +54,40 @@ function choose(id){
  document.getElementById('connect').textContent='Build · €250';
  markersById[id].openTooltip();
 }
-function offsetRoute(coords,offsetMeters){
- if(!offsetMeters)return coords;
- return coords.map((point,index)=>{
-  const previous=coords[Math.max(0,index-1)],next=coords[Math.min(coords.length-1,index+1)];
-  const latitude=point[0]*Math.PI/180;
-  let dx=(next[1]-previous[1])*111320*Math.cos(latitude);
-  let dy=(next[0]-previous[0])*110540;
-  if(dx<0||(Math.abs(dx)<0.001&&dy<0)){dx=-dx;dy=-dy;}
-  const length=Math.hypot(dx,dy)||1;
-  const normalX=-dy/length,normalY=dx/length;
-  return [point[0]+normalY*offsetMeters/110540,point[1]+normalX*offsetMeters/(111320*Math.cos(latitude))];
- });
+function pointAtShapeDistance(coords,distances,target){
+ if(target<=distances[0])return coords[0];
+ for(let i=1;i<distances.length;i++){
+  if(target<=distances[i]){
+   const span=distances[i]-distances[i-1];
+   const ratio=span?(target-distances[i-1])/span:0;
+   return [
+    coords[i-1][0]+(coords[i][0]-coords[i-1][0])*ratio,
+    coords[i-1][1]+(coords[i][1]-coords[i-1][1])*ratio
+   ];
+  }
+ }
+ return coords[coords.length-1];
+}
+function routeCoordinates(line){
+ const coords=decodePolyline(line.poly);
+ const distances=line.shapeDist;
+ const start=line.stops[0].distance;
+ const end=line.stops[line.stops.length-1].distance;
+ if(!Array.isArray(distances)||distances.length!==coords.length)return coords;
+ const clipped=[pointAtShapeDistance(coords,distances,start)];
+ for(let i=0;i<coords.length;i++){
+  if(distances[i]>start&&distances[i]<end)clipped.push(coords[i]);
+ }
+ clipped.push(pointAtShapeDistance(coords,distances,end));
+ return clipped;
 }
 function drawNetwork(){
  map.createPane('routeCasingPane');
  map.getPane('routeCasingPane').style.zIndex=410;
  map.createPane('routeStrokePane');
  map.getPane('routeStrokePane').style.zIndex=420;
- const offsets={MA:-8,MB:-4,MC:0,MD:0,ME:4,MF:8};
  const routes=networkData.lines.map(l=>{
-  const coords=offsetRoute(decodePolyline(l.poly),offsets[l.id]||0);
+  const coords=routeCoordinates(l);
   const casing=L.polyline(coords,{pane:'routeCasingPane',color:'#fff',weight:7,opacity:.96,lineCap:'round',lineJoin:'round',smoothFactor:.5});
   const layer=L.polyline(coords,{pane:'routeStrokePane',color:l.color,weight:3.4,opacity:.98,lineCap:'round',lineJoin:'round',smoothFactor:.5});
   return {id:l.id,layer,casing};
