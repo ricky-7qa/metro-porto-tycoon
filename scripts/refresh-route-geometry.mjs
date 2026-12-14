@@ -89,31 +89,30 @@ function buildGraph(ways){
   return graph;
 }
 
-function snapStation(station,graph){
-  const point=[station.lat,station.lon];
-  let best={key:null,distance:Infinity};
+function nearbyNodes(station,graph,limit=8,maxDistance=220){
+  const point=[station.lat,station.lon],candidates=[];
   for(const [k,node] of graph){
     const distance=haversine(point,node.coord);
-    if(distance<best.distance)best={key:k,distance};
+    if(distance<=maxDistance)candidates.push({key:k,distance,coord:node.coord});
   }
-  if(!best.key||best.distance>220){
-    throw new Error('Could not snap station '+station.name+' to a mapped metro track (nearest '+Math.round(best.distance)+'m)');
-  }
-  return best;
+  candidates.sort((a,b)=>a.distance-b.distance);
+  if(!candidates.length)throw new Error('Could not find a mapped track near station '+station.name);
+  return candidates.slice(0,limit);
 }
 
-function shortestPath(graph,start,end){
+function shortestPath(graph,start,end,maxDistance=Infinity){
   const distances=new Map([[start,0]]),previous=new Map(),heap=new MinHeap(),visited=new Set();
   heap.push({key:start,cost:0});
   while(heap.size){
     const current=heap.pop();
     if(visited.has(current.key))continue;
+    if(current.cost>maxDistance)return null;
     visited.add(current.key);
     if(current.key===end)break;
     const node=graph.get(current.key);
     for(const edge of node.edges){
       const next=current.cost+edge.weight;
-      if(next<(distances.get(edge.to)??Infinity)){
+      if(next<(distances.get(edge.to)??Infinity)&&next<=maxDistance){
         distances.set(edge.to,next);
         previous.set(edge.to,current.key);
         heap.push({key:edge.to,cost:next});
@@ -128,25 +127,33 @@ function shortestPath(graph,start,end){
   return {keys:path,distance:distances.get(end)};
 }
 
-function createLineGeometry(line,network,graph,snaps){
+function createLineGeometry(line,network,graph,nearby){
   const stations=new Map(network.stations.map(s=>[s.id,s]));
   const geometry=[];
   let totalMeters=0;
   for(let i=0;i<line.stops.length-1;i++){
     const from=stations.get(line.stops[i].id),to=stations.get(line.stops[i+1].id);
-    const fromSnap=snaps.get(from.id),toSnap=snaps.get(to.id);
-    const path=shortestPath(graph,fromSnap.key,toSnap.key);
-    if(!path)throw new Error('No track path between '+from.name+' and '+to.name+' on line '+line.short);
+    const fromCandidates=nearby.get(from.id),toCandidates=nearby.get(to.id);
     const expected=Math.abs(line.stops[i+1].distance-line.stops[i].distance);
-    if(expected>0&&(path.distance<expected*0.45||path.distance>expected*2.6)){
-      throw new Error('Unusual track distance on '+line.short+' between '+from.name+' and '+to.name+': '+Math.round(path.distance)+'m (reference '+Math.round(expected)+'m)');
+    const maxDistance=expected>0?expected*2.5:5000;
+    let best=null;
+    for(const a of fromCandidates){
+      for(const b of toCandidates){
+        const path=shortestPath(graph,a.key,b.key,maxDistance);
+        if(!path||path.distance<Math.max(20,expected*0.45))continue;
+        const distanceError=expected>0?Math.abs(path.distance-expected):path.distance;
+        const score=distanceError+(a.distance+b.distance)*1.5;
+        if(!best||score<best.score)best={a,b,path,score};
+      }
     }
-    totalMeters+=path.distance;
+    if(!best){
+      throw new Error('No plausible track path between '+from.name+' and '+to.name+' on line '+line.short+' (reference '+Math.round(expected)+'m)');
+    }
+    totalMeters+=best.path.distance;
     const fromPoint=[from.lat,from.lon],toPoint=[to.lat,to.lon];
     if(!geometry.length)geometry.push(fromPoint);
-    const fromTrack=graph.get(fromSnap.key).coord;
-    if(haversine(geometry.at(-1),fromTrack)>2)geometry.push(fromTrack);
-    for(const nodeKey of path.keys){
+    if(haversine(geometry.at(-1),best.a.coord)>2)geometry.push(best.a.coord);
+    for(const nodeKey of best.path.keys){
       const point=graph.get(nodeKey).coord;
       if(haversine(geometry.at(-1),point)>1)geometry.push(point);
     }
@@ -159,7 +166,6 @@ function createLineGeometry(line,network,graph,snaps){
   }
   return {geometry:clean,totalMeters};
 }
-
 const source=readFileSync(FILE,'utf8'),first=source.indexOf('{'),last=source.lastIndexOf('}');
 if(first<0||last<=first)throw new Error('Could not parse network data');
 const network=JSON.parse(source.slice(first,last+1));
@@ -168,11 +174,11 @@ const ways=await fetchTrackWays();
 console.log('Received '+ways.length+' track ways.');
 const graph=buildGraph(ways);
 console.log('Built track graph with '+graph.size+' mapped points.');
-const snaps=new Map();
-for(const station of network.stations)snaps.set(station.id,snapStation(station,graph));
+const nearby=new Map();
+for(const station of network.stations)nearby.set(station.id,nearbyNodes(station,graph));
 for(const line of network.lines){
   console.log('Reconstructing line '+line.short+' between its existing stations...');
-  const result=createLineGeometry(line,network,graph,snaps);
+  const result=createLineGeometry(line,network,graph,nearby);
   line.geometry=result.geometry;
   console.log(line.id+': '+result.geometry.length+' points, '+(result.totalMeters/1000).toFixed(2)+' km; station markers unchanged.');
 }
