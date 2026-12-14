@@ -15,6 +15,6 @@ Open `index.html` in a modern browser.
 ## Publish with GitHub Pages
 1. Open **Settings → Pages** in this repository.
 2. Set the build and deployment source to **GitHub Actions**.
-3. The workflow in `.github/workflows/pages.yml` will publish the site after a push to `main`.
+3. The workflow in `.github/workflows/pages.yml` publishes the site after a push to `main`.
 
 This is an early gameplay prototype. Station order and the schematic route will be refined as the network expands.
