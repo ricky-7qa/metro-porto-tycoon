@@ -68,13 +68,20 @@ function offsetRoute(coords,offsetMeters){
  });
 }
 function drawNetwork(){
+ map.createPane('routeCasingPane');
+ map.getPane('routeCasingPane').style.zIndex=410;
+ map.createPane('routeStrokePane');
+ map.getPane('routeStrokePane').style.zIndex=420;
  const offsets={MA:-8,MB:-4,MC:0,MD:0,ME:4,MF:8};
- networkData.lines.forEach(l=>{
+ const routes=networkData.lines.map(l=>{
   const coords=offsetRoute(decodePolyline(l.poly),offsets[l.id]||0);
-  const casing=L.polyline(coords,{color:'#fff',weight:7,opacity:.96,lineCap:'round',lineJoin:'round',smoothFactor:.5}).addTo(map);
-  const layer=L.polyline(coords,{color:l.color,weight:3.4,opacity:.98,lineCap:'round',lineJoin:'round',smoothFactor:.5}).addTo(map);
-  routeLayers.push({id:l.id,layer,casing});
+  const casing=L.polyline(coords,{pane:'routeCasingPane',color:'#fff',weight:7,opacity:.96,lineCap:'round',lineJoin:'round',smoothFactor:.5});
+  const layer=L.polyline(coords,{pane:'routeStrokePane',color:l.color,weight:3.4,opacity:.98,lineCap:'round',lineJoin:'round',smoothFactor:.5});
+  return {id:l.id,layer,casing};
  });
+ routes.forEach(route=>route.casing.addTo(map));
+ routes.forEach(route=>route.layer.addTo(map));
+ routeLayers.push(...routes);
  networkData.stations.forEach(s=>{
   const m=L.circleMarker([s.lat,s.lon],styleForStation(s)).addTo(map);
   const lineNames=s.routes.map(id=>id.replace('M','')).join(' · ');
