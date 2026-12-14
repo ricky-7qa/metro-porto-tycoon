@@ -40,3 +40,5 @@ The station and line network is maintained in `data/metro-network.js` and render
 The six route paths are reconstructed from mapped OpenStreetMap light-rail/subway track ways, following the existing station order. The 85 station records and their coordinates are preserved.
 
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the Open Database License (ODbL).
+
+The network data file is kept as valid JavaScript so the map can initialize correctly.
