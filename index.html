@@ -93,7 +93,7 @@ function drawNetwork(){
  networkData.lines.forEach(l=>{
   const coords=decodePolyline(l.poly);
   const layer=L.polyline(coords,{color:l.color,weight:4,opacity:.92,lineCap:'round',lineJoin:'round'}).addTo(map);
-  routeLayers.push(layer);
+  routeLayers.push({id:l.id,layer});
  });
  networkData.stations.forEach(s=>{
   const m=L.circleMarker([s.lat,s.lon],styleForStation(s)).addTo(map);
