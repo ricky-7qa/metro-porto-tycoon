@@ -1,0 +1,35 @@
+name: Refresh Metro Porto route geometry
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/refresh-route-geometry.mjs
+      - .github/workflows/refresh-route-geometry.yml
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Fetch and validate OpenStreetMap track geometry
+        run: node scripts/refresh-route-geometry.mjs
+      - name: Commit updated route geometry
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/metro-network.js
+          if git diff --cached --quiet; then
+            echo "Route geometry is already up to date."
+          else
+            git commit -m "Update Metro Porto track geometries from OpenStreetMap"
+            git push
+          fi
