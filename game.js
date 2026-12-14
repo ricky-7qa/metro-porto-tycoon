@@ -1,5 +1,6 @@
 /**
  * Metro Porto Tycoon — connect stations + moving trains
+ * Start: Trindade + Lapa free. Earn money every second.
  */
 (function () {
   "use strict";
@@ -13,7 +14,6 @@
   const lineColors = Object.fromEntries(networkData.lines.map((l) => [l.id, l.color]));
   const stationsById = Object.fromEntries(networkData.stations.map((s) => [s.id, s]));
 
-  // Build undirected adjacency graph from consecutive stops on every line
   const neighbors = {};
   networkData.stations.forEach((s) => { neighbors[s.id] = new Set(); });
   networkData.lines.forEach((line) => {
@@ -43,34 +43,38 @@
   function buildCost(fromId, toId) {
     const a = stationsById[fromId], b = stationsById[toId];
     if (!a || !b) return 9999;
-    return Math.max(120, Math.round(140 + distKm(a, b) * 95));
+    return Math.max(100, Math.round(120 + distKm(a, b) * 90));
   }
 
   // ---------- state ----------
-  const SAVE_KEY = "mptConnectSaveV3";
+  const SAVE_KEY = "mptConnectSaveV4";
   const START_STATION = "M5726"; // Trindade
+  const FREE_STATION = "M5713";  // Lapa (grátis no início)
+  const START_EDGE = edgeKey(START_STATION, FREE_STATION);
 
   const defaultState = {
-    version: 3,
-    money: 5000,
-    passengers: 0,
-    ownedStations: [START_STATION],
-    ownedEdges: [],
-    totalBuilt: 0,
+    version: 4,
+    money: 800,
+    passengers: 12,
+    ownedStations: [START_STATION, FREE_STATION],
+    ownedEdges: [START_EDGE],
+    totalBuilt: 1,
   };
 
   let state = (() => {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (!raw) return { ...defaultState, ownedStations: [...defaultState.ownedStations], ownedEdges: [] };
+      if (!raw) return { ...defaultState, ownedStations: [...defaultState.ownedStations], ownedEdges: [...defaultState.ownedEdges] };
       const s = JSON.parse(raw);
-      if (s.version !== 3) return { ...defaultState, ownedStations: [...defaultState.ownedStations], ownedEdges: [] };
-      s.ownedStations = Array.isArray(s.ownedStations) ? s.ownedStations : [START_STATION];
-      s.ownedEdges = Array.isArray(s.ownedEdges) ? s.ownedEdges : [];
+      if (s.version !== 4) return { ...defaultState, ownedStations: [...defaultState.ownedStations], ownedEdges: [...defaultState.ownedEdges] };
+      s.ownedStations = Array.isArray(s.ownedStations) ? s.ownedStations : [START_STATION, FREE_STATION];
+      s.ownedEdges = Array.isArray(s.ownedEdges) ? s.ownedEdges : [START_EDGE];
       if (!s.ownedStations.includes(START_STATION)) s.ownedStations.push(START_STATION);
+      if (!s.ownedStations.includes(FREE_STATION)) s.ownedStations.push(FREE_STATION);
+      if (!s.ownedEdges.includes(START_EDGE)) s.ownedEdges.push(START_EDGE);
       return s;
     } catch {
-      return { ...defaultState, ownedStations: [...defaultState.ownedStations], ownedEdges: [] };
+      return { ...defaultState, ownedStations: [...defaultState.ownedStations], ownedEdges: [...defaultState.ownedEdges] };
     }
   })();
 
@@ -78,7 +82,7 @@
   const edgeSet = new Set(state.ownedEdges);
 
   // ---------- map ----------
-  const map = L.map("map", { zoomControl: false, preferCanvas: true }).setView([41.16, -8.62], 12);
+  const map = L.map("map", { zoomControl: false, preferCanvas: true }).setView([41.155, -8.612], 14);
 
   L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     subdomains: ["a", "b", "c"], maxZoom: 19, crossOrigin: true,
@@ -197,13 +201,13 @@
 
   function stationStyle(s) {
     const owned = ownedSet.has(s.id);
-    const isStart = s.id === START_STATION;
+    const isHub = s.id === START_STATION || s.id === FREE_STATION;
     const isSelected = selectedFrom === s.id;
     const isNeighbor = selectedFrom && neighbors[selectedFrom] && neighbors[selectedFrom].has(s.id) && !owned;
 
     if (isSelected) return { radius: 9, color: "#fff", weight: 3, fillColor: "#168fd0", fillOpacity: 1 };
     if (isNeighbor) return { radius: 8, color: "#fff", weight: 2.5, fillColor: "#ffb84d", fillOpacity: 1 };
-    if (owned) return { radius: isStart ? 8 : 6, color: "#fff", weight: 2.2, fillColor: "#20a879", fillOpacity: 1 };
+    if (owned) return { radius: isHub ? 8 : 6, color: "#fff", weight: 2.2, fillColor: "#20a879", fillOpacity: 1 };
     if (s.routes && s.routes.length > 1) return { radius: 5.5, color: "#203b4d", weight: 2, fillColor: "#dfe6ea", fillOpacity: 0.95 };
     return { radius: 4.5, color: "#fff", weight: 1.6, fillColor: lineColors[s.routes[0]] || "#9aa8b3", fillOpacity: 0.75 };
   }
@@ -221,7 +225,11 @@
     el.textContent = msg;
     el.style.display = "block";
     clearTimeout(window._toastTimer);
-    window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2600);
+    window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2800);
+  }
+
+  function incomePerSecond() {
+    return Math.max(1, Math.floor(ownedSet.size * 1.2 + edgeSet.size * 2.5));
   }
 
   function save() {
@@ -250,9 +258,11 @@
     selectedFrom = fromId;
     document.getElementById("buildCard").style.display = "block";
     document.getElementById("heading").textContent = "Ligar " + to.name;
-    document.getElementById("message").textContent = "Constrói o troço de " + from.name + " até " + to.name + ". Custo: €" + cost.toLocaleString("pt-PT");
+    document.getElementById("message").textContent =
+      "Constrói o troço de " + from.name + " até " + to.name + ". Custo: €" + cost.toLocaleString("pt-PT") +
+      ". Quanto mais estações, mais €/s ganhas.";
     const btn = document.getElementById("connect");
-    btn.disabled = false;
+    btn.disabled = state.money < cost;
     btn.textContent = "Construir · €" + cost;
     btn.dataset.to = toId;
     btn.dataset.cost = String(cost);
@@ -268,11 +278,12 @@
       selectedFrom = id;
       document.getElementById("buildCard").style.display = "block";
       document.getElementById("heading").textContent = s.name;
-      document.getElementById("message").textContent = "Estação tua. Clica numa estação vizinha a laranja para construir a ligação.";
+      document.getElementById("message").textContent =
+        "Estação tua. Clica numa estação vizinha a laranja para expandir a rede.";
       document.getElementById("connect").disabled = true;
       document.getElementById("connect").textContent = "Escolhe destino";
       refreshMarkers();
-      toast(s.name + " selecionada — escolhe uma vizinha");
+      toast(s.name + " selecionada — escolhe uma vizinha a laranja");
       return;
     }
 
@@ -298,7 +309,7 @@
 
   function doBuild(toId, cost) {
     if (!selectedFrom || !toId) return;
-    if (state.money < cost) { toast("Dinheiro insuficiente!"); return; }
+    if (state.money < cost) { toast("Dinheiro insuficiente! Espera os €/s ou liga estações mais baratas."); return; }
     if (ownedSet.has(toId)) { toast("Já tens esta estação."); return; }
     if (!neighbors[selectedFrom] || !neighbors[selectedFrom].has(toId)) {
       toast("Estas estações não são vizinhas na rede real.");
@@ -309,13 +320,13 @@
     ownedSet.add(toId);
     edgeSet.add(edgeKey(selectedFrom, toId));
     state.totalBuilt = (state.totalBuilt || 0) + 1;
-    state.passengers += Math.floor(8 + Math.random() * 18);
+    state.passengers += Math.floor(10 + Math.random() * 20);
 
     drawOwnedEdge(selectedFrom, toId);
     const toName = stationsById[toId].name;
     clearSelection();
     save();
-    toast("✓ " + toName + " ligada! +" + Math.floor(8 + Math.random() * 10) + " passageiros");
+    toast("✓ " + toName + " ligada! Agora ganhas €" + incomePerSecond() + "/s");
   }
 
   networkData.stations.forEach((s) => {
@@ -349,6 +360,12 @@
     moneyEl.textContent = fmtMoney(state.money);
     countEl.textContent = ownedSet.size;
     passEl.textContent = state.passengers.toLocaleString("pt-PT");
+
+    const walletEm = document.querySelector(".wallet em");
+    if (walletEm) {
+      walletEm.textContent = "↗ +" + incomePerSecond() + " €/s";
+    }
+
     const goals = document.querySelectorAll(".rank-row");
     if (goals[0]) goals[0].innerHTML = "<span>Ligar 10 estações</span><b>" + Math.min(ownedSet.size, 10) + "/10</b>";
     if (goals[1]) goals[1].innerHTML = "<span>Expandir a rede</span><b>" + ownedSet.size + "/85</b>";
@@ -357,16 +374,16 @@
     if (prog) prog.style.width = Math.min(100, Math.round((ownedSet.size / 85) * 100)) + "%";
   }
 
+  // Money every second
   setInterval(() => {
-    if (ownedSet.size <= 1) return;
-    const income = Math.max(1, Math.floor(ownedSet.size * 0.7 + edgeSet.size * 1.4));
+    const income = incomePerSecond();
     state.money += income;
-    state.passengers += Math.floor(income * 0.4 + Math.random() * 3);
+    state.passengers += Math.max(1, Math.floor(income * 0.35 + Math.random() * 2));
     renderUI();
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       ...state, ownedStations: Array.from(ownedSet), ownedEdges: Array.from(edgeSet),
     }));
-  }, 2200);
+  }, 1000);
 
   const legendEl = document.getElementById("lineLegend");
   legendEl.innerHTML = networkData.lines.map((l) =>
@@ -410,18 +427,16 @@
   // Boot
   renderUI();
   refreshMarkers();
-  fitNetwork();
   spawnTrains();
   requestAnimationFrame(animateTrains);
 
-  if (ownedSet.size <= 1) {
-    setTimeout(() => {
-      toast("Clica em Trindade e depois numa estação vizinha a laranja para começar!");
-      const m = markersById[START_STATION];
-      if (m) {
-        m.openTooltip();
-        map.setView([stationsById[START_STATION].lat, stationsById[START_STATION].lon], 13.5);
-      }
-    }, 800);
+  const tr = stationsById[START_STATION];
+  const la = stationsById[FREE_STATION];
+  if (tr && la) {
+    map.fitBounds(L.latLngBounds([[tr.lat, tr.lon], [la.lat, la.lon]]), { padding: [80, 80], maxZoom: 15 });
   }
+
+  setTimeout(() => {
+    toast("Começas com Trindade + Lapa. Clica numa estação verde e depois numa laranja para expandir!");
+  }, 600);
 })();
