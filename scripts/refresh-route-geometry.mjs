@@ -2,8 +2,10 @@ import { readFileSync, writeFileSync } from 'node:fs';
 
 const FILE = 'data/metro-network.js';
 const OVERPASS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter'
+  'https://ovp.dresel.systems/api/interpreter',
+  'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
+  'https://lz4.overpass-api.de/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter'
 ];
 const BBOX = '41.05,-8.80,41.42,-8.50';
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -35,27 +37,36 @@ async function fetchTrackWays(){
   const query='[out:json][timeout:90];way["railway"~"^(light_rail|subway)$"]('+BBOX+');out geom;';
   let lastError;
   for(const endpoint of OVERPASS){
-    for(let attempt=0;attempt<3;attempt++){
-      try{
-        const response=await fetch(endpoint,{
-          method:'POST',
-          headers:{'content-type':'application/x-www-form-urlencoded','accept':'application/json'},
-          body:'data='+encodeURIComponent(query)
-        });
-        if(!response.ok)throw new Error('Overpass HTTP '+response.status);
-        const data=await response.json();
-        const ways=(data.elements||[]).filter(e=>e.type==='way'&&Array.isArray(e.geometry)&&e.geometry.length>1);
-        if(!ways.length)throw new Error('Overpass returned no light-rail track ways');
-        return ways;
-      }catch(error){
-        lastError=error;
-        await sleep(2500*(attempt+1));
+    try{
+      console.log('Trying OSM track endpoint: '+endpoint);
+      const response=await fetch(endpoint,{
+        method:'POST',
+        headers:{
+          'content-type':'application/x-www-form-urlencoded',
+          accept:'application/json',
+          'user-agent':'Metro Porto Tycoon route geometry importer (GitHub repository)'
+        },
+        body:'data='+encodeURIComponent(query)
+      });
+      if(!response.ok){
+        lastError=new Error('Overpass HTTP '+response.status+' from '+endpoint);
+        await sleep(5000);
+        continue;
       }
+      const data=await response.json();
+      const ways=(data.elements||[]).filter(e=>e.type==='way'&&Array.isArray(e.geometry)&&e.geometry.length>1);
+      if(!ways.length){
+        lastError=new Error('Overpass returned no light-rail track ways from '+endpoint);
+        continue;
+      }
+      return ways;
+    }catch(error){
+      lastError=error;
+      await sleep(3000);
     }
   }
   throw lastError||new Error('Could not retrieve OpenStreetMap track data');
 }
-
 function buildGraph(ways){
   const graph=new Map();
   function addNode(point){
