@@ -3,7 +3,7 @@
 A browser-based metro management game prototype inspired by transport-management games, with an original interface and a schematic first version of Metro do Porto's Linha A.
 
 ## Play locally
-Open `index.html` in a modern browser.
+Open the `index.html` file in a modern browser.
 
 ## First prototype features
 - Manage your starting metro company.
