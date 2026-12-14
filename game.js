@@ -69,6 +69,11 @@ function pointAtShapeDistance(coords,distances,target){
  return coords[coords.length-1];
 }
 function routeCoordinates(line){
+ // Prefer the detailed OSM track geometry. Keep the existing encoded shape
+ // as a fallback so the map still works if a line has no imported geometry.
+ if(Array.isArray(line.geometry)&&line.geometry.length>1){
+  return line.geometry;
+ }
  const coords=decodePolyline(line.poly);
  const distances=line.shapeDist;
  const start=line.stops[0].distance;
