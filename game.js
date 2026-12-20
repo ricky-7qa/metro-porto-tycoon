@@ -12,6 +12,8 @@
 
   const lineColors = Object.fromEntries(networkData.lines.map((l) => [l.id, l.color]));
   const stationsById = Object.fromEntries(networkData.stations.map((s) => [s.id, s]));
+  // On touch screens, draw bigger dots so a finger can hit a station more easily.
+  const touchPad = window.matchMedia && window.matchMedia("(pointer: coarse)").matches ? 5 : 0;
 
   const neighbors = {};
   networkData.stations.forEach((s) => { neighbors[s.id] = new Set(); });
@@ -183,12 +185,12 @@
   function styleOf(s) {
     if (isOwned(s.id)) {
       const lv = levelOf(s.id);
-      return { radius: 5 + Math.min(lv, 5), color: "#fff", weight: 2, fillColor: "#16a34a", fillOpacity: 1 };
+      return { radius: 5 + Math.min(lv, 5) + touchPad, color: "#fff", weight: 2, fillColor: "#16a34a", fillOpacity: 1 };
     }
     if (canReach(s.id)) {
-      return { radius: 7, color: "#fff", weight: 2, fillColor: "#f59e0b", fillOpacity: 1 };
+      return { radius: 7 + touchPad, color: "#fff", weight: 2, fillColor: "#f59e0b", fillOpacity: 1 };
     }
-    return { radius: 4, color: "#fff", weight: 1.5, fillColor: lineColors[(s.routes || [])[0]] || "#94a3b8", fillOpacity: 0.7 };
+    return { radius: 4 + touchPad, color: "#fff", weight: 1.5, fillColor: lineColors[(s.routes || [])[0]] || "#94a3b8", fillOpacity: 0.7 };
   }
 
   function refreshMarkers() {

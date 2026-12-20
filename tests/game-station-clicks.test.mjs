@@ -105,3 +105,40 @@ test("clicking a reachable station opens its panel and buying it works", () => {
   assert.match(app.elements.income.textContent, /\+12 €\/s/);
   assert.deepEqual(JSON.parse(app.saved.get("mptPlayV5")).owned, { M5726: 1, M5713: 1, M5699: 1 });
 });
+
+test("clicking an owned station opens its upgrade panel and upgrading it works", () => {
+  const app = bootGame();
+  const stations = app.layers.filter((layer) => layer.stationName);
+  const trindade = stations.find((layer) => layer.stationName === "Trindade");
+  assert.ok(trindade, "Trindade marker exists");
+  const incomeBefore = app.elements.income.textContent;
+
+  trindade.handlers.click();
+  assert.equal(app.elements.panelTitle.textContent, "Trindade");
+  assert.equal(app.elements.actionBtn.dataset.mode, "upgrade");
+  assert.equal(app.elements.actionBtn.disabled, false);
+  const cost = Number(app.elements.actionBtn.dataset.cost);
+  assert.ok(cost > 0, "upgrade must have a cost");
+
+  app.elements.actionBtn.onclick();
+  assert.equal(app.elements.money.textContent, "€" + (500 - cost));
+  assert.notEqual(app.elements.income.textContent, incomeBefore);
+  const saved = JSON.parse(app.saved.get("mptPlayV5"));
+  assert.equal(saved.owned.M5726, 2);
+  assert.equal(saved.edges.length, 1);
+});
+
+test("clicking a station outside the network shows the locked panel", () => {
+  const app = bootGame();
+  const stations = app.layers.filter((layer) => layer.stationName);
+  const vilaDEste = stations.find((layer) => layer.stationName === "Vila d'Este");
+  assert.ok(vilaDEste, "Vila d'Este marker exists");
+
+  vilaDEste.handlers.click();
+  assert.equal(app.elements.panelTitle.textContent, "Vila d'Este");
+  assert.equal(app.elements.panel.style.display, "block");
+  assert.equal(app.elements.actionBtn.textContent, "Bloqueada");
+  assert.equal(app.elements.actionBtn.dataset.mode, "");
+  assert.equal(app.elements.actionBtn.disabled, true);
+  assert.match(app.elements.panelInfo.textContent, /Ainda não podes comprar/);
+});

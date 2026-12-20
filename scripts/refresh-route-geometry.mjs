@@ -135,7 +135,7 @@ function createLineGeometry(line,network,graph,nearby){
   for(let i=0;i<line.stops.length-1;i++){
     const from=stations.get(line.stops[i].id),to=stations.get(line.stops[i+1].id);
     const fromCandidates=nearby.get(from.id),toCandidates=nearby.get(to.id);
-    const expected=Math.abs(line.stops[i+1].distance-line.stops[i].distance);
+    const expected=haversine([from.lat,from.lon],[to.lat,to.lon]);
     const maxDistance=expected>0?expected*2.5:5000;
     let best=null;
     for(const a of fromCandidates){
