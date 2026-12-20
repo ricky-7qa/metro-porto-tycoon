@@ -1,4 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 const FILE = 'data/metro-network.js';
 const OVERPASS = [
@@ -166,25 +167,34 @@ function createLineGeometry(line,network,graph,nearby){
   }
   return {geometry:clean,totalMeters};
 }
-const source=readFileSync(FILE,'utf8'),first=source.indexOf('{'),last=source.lastIndexOf('}');
-if(first<0||last<=first)throw new Error('Could not parse network data');
-const network=JSON.parse(source.slice(first,last+1));
-console.log('Downloading mapped Metro/light-rail track ways from OpenStreetMap...');
-const ways=await fetchTrackWays();
-console.log('Received '+ways.length+' track ways.');
-const graph=buildGraph(ways);
-console.log('Built track graph with '+graph.size+' mapped points.');
-const nearby=new Map();
-for(const station of network.stations)nearby.set(station.id,nearbyNodes(station,graph));
-for(const line of network.lines){
-  console.log('Reconstructing line '+line.short+' between its existing stations...');
-  const result=createLineGeometry(line,network,graph,nearby);
-  line.geometry=result.geometry;
-  console.log(line.id+': '+result.geometry.length+' points, '+(result.totalMeters/1000).toFixed(2)+' km; station markers unchanged.');
+export function formatNetworkData(network){
+  return '// Station coordinates are preserved from the existing dataset. Track geometry is derived from OpenStreetMap light-rail ways (ODbL).\nwindow.METRO_NETWORK_DATA = '+JSON.stringify(network,null,2)+';\n';
 }
-if(network.lines.length!==6||network.lines.some(l=>!Array.isArray(l.geometry)||l.geometry.length<20)){
-  throw new Error('Not all six Metro do Porto lines received detailed geometry');
+
+async function main(){
+  const source=readFileSync(FILE,'utf8'),first=source.indexOf('{'),last=source.lastIndexOf('}');
+  if(first<0||last<=first)throw new Error('Could not parse network data');
+  const network=JSON.parse(source.slice(first,last+1));
+  console.log('Downloading mapped Metro/light-rail track ways from OpenStreetMap...');
+  const ways=await fetchTrackWays();
+  console.log('Received '+ways.length+' track ways.');
+  const graph=buildGraph(ways);
+  console.log('Built track graph with '+graph.size+' mapped points.');
+  const nearby=new Map();
+  for(const station of network.stations)nearby.set(station.id,nearbyNodes(station,graph));
+  for(const line of network.lines){
+    console.log('Reconstructing line '+line.short+' between its existing stations...');
+    const result=createLineGeometry(line,network,graph,nearby);
+    line.geometry=result.geometry;
+    console.log(line.id+': '+result.geometry.length+' points, '+(result.totalMeters/1000).toFixed(2)+' km; station markers unchanged.');
+  }
+  if(network.lines.length!==6||network.lines.some(l=>!Array.isArray(l.geometry)||l.geometry.length<20)){
+    throw new Error('Not all six Metro do Porto lines received detailed geometry');
+  }
+  writeFileSync(FILE,formatNetworkData(network));
+  console.log('Updated six route geometries. Station records and coordinates were not changed.');
 }
-const output='// Station coordinates are preserved from the existing dataset. Track geometry is derived from OpenStreetMap light-rail ways (ODbL).\\nwindow.METRO_NETWORK_DATA = '+JSON.stringify(network,null,2)+';\\n';
-writeFileSync(FILE,output);
-console.log('Updated six route geometries. Station records and coordinates were not changed.');
+
+if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  await main();
+}

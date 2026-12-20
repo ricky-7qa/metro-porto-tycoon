@@ -123,6 +123,8 @@
   map.createPane("bg"); map.getPane("bg").style.zIndex = 400;
   map.createPane("owned"); map.getPane("owned").style.zIndex = 430;
   map.createPane("train"); map.getPane("train").style.zIndex = 450;
+  // These panes hold only decorative layers. Let clicks pass through to the station markers below them.
+  ["bg", "owned", "train"].forEach((name) => { map.getPane(name).style.pointerEvents = "none"; });
 
   networkData.lines.forEach((l) => {
     const c = routeCoords(l);
