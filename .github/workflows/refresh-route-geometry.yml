@@ -6,6 +6,7 @@ on:
     paths:
       - scripts/refresh-route-geometry.mjs
       - .github/workflows/refresh-route-geometry.yml
+  workflow_dispatch:
 
 permissions:
   contents: write
