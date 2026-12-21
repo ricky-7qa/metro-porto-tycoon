@@ -1,0 +1,51 @@
+name: Publish bundle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - publish/**
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-bundle
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Unpack files
+        run: |
+          set -e
+          for pair in "engine:engine.js" "game:game.js" "engine-test:tests/engine.test.mjs" "game-test:tests/game-station-clicks.test.mjs" "management:tests/management.test.mjs"; do
+            name=${pair%%:*}
+            target=${pair#*:}
+            cat publish/$name.b64.* | tr -d '\n' | base64 -d | gunzip > "$target"
+          done
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run tests
+        run: node --test tests/*.test.mjs
+      - name: Commit unpacked files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add engine.js game.js tests/engine.test.mjs tests/game-station-clicks.test.mjs tests/management.test.mjs
+          git commit -m "Publish engine, fleet/finance rules, management UI and tests"
+          git push
+      - name: Clean up bundle
+        run: |
+          git pull --rebase
+          git rm -r publish
+          git rm .github/workflows/publish-bundle.yml
+          git commit -m "Remove temporary publish bundle"
+          git push
