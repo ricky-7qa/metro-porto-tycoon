@@ -26,18 +26,21 @@ jobs:
         id: check
         run: |
           ok=1
-          for f in engine.js.b64 game.js.b64 engine.test.mjs.b64 game.test.mjs.b64 management.test.mjs.b64; do
-            [ -s "publish/$f" ] || ok=0
+          for n in engine.gz.b64:4 game.gz.b64:6 engine-test.gz.b64:1 game-test.gz.b64:2 management.gz.b64:2; do
+            base=${n%:*}; count=${n#*:}
+            for i in $(seq -w 0 $((count - 1))); do
+              [ -s "publish/$base.$i" ] || ok=0
+            done
           done
           echo "ready=$ok" >> "$GITHUB_OUTPUT"
       - name: Unpack files
         if: steps.check.outputs.ready == '1'
         run: |
-          base64 -d publish/engine.js.b64 | gunzip > engine.js
-          base64 -d publish/game.js.b64 | gunzip > game.js
-          base64 -d publish/engine.test.mjs.b64 | gunzip > tests/engine.test.mjs
-          base64 -d publish/game.test.mjs.b64 | gunzip > tests/game-station-clicks.test.mjs
-          base64 -d publish/management.test.mjs.b64 | gunzip > tests/management.test.mjs
+          cat publish/engine.gz.b64.* | tr -d '\n' | base64 -d | gunzip > engine.js
+          cat publish/game.gz.b64.* | tr -d '\n' | base64 -d | gunzip > game.js
+          cat publish/engine-test.gz.b64.* | tr -d '\n' | base64 -d | gunzip > tests/engine.test.mjs
+          cat publish/game-test.gz.b64.* | tr -d '\n' | base64 -d | gunzip > tests/game-station-clicks.test.mjs
+          cat publish/management.gz.b64.* | tr -d '\n' | base64 -d | gunzip > tests/management.test.mjs
       - name: Set up Node.js
         if: steps.check.outputs.ready == '1'
         uses: actions/setup-node@v4
