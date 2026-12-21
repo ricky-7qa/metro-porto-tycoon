@@ -1,0 +1,68 @@
+name: Publish bundle
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - publish/**
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publish-bundle
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Check bundle files
+        id: check
+        run: |
+          ok=1
+          for f in engine.js.b64 game.js.b64 engine.test.mjs.b64 game.test.mjs.b64 management.test.mjs.b64; do
+            [ -s "publish/$f" ] || ok=0
+          done
+          echo "ready=$ok" >> "$GITHUB_OUTPUT"
+      - name: Unpack files
+        if: steps.check.outputs.ready == '1'
+        run: |
+          base64 -d publish/engine.js.b64 | gunzip > engine.js
+          base64 -d publish/game.js.b64 | gunzip > game.js
+          base64 -d publish/engine.test.mjs.b64 | gunzip > tests/engine.test.mjs
+          base64 -d publish/game.test.mjs.b64 | gunzip > tests/game-station-clicks.test.mjs
+          base64 -d publish/management.test.mjs.b64 | gunzip > tests/management.test.mjs
+      - name: Set up Node.js
+        if: steps.check.outputs.ready == '1'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run tests
+        if: steps.check.outputs.ready == '1'
+        run: |
+          node --test tests/*.test.mjs > /tmp/t.log 2>&1
+          code=$?
+          tail -20 /tmp/t.log
+          exit $code
+      - name: Commit unpacked files
+        if: steps.check.outputs.ready == '1'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add engine.js game.js tests/engine.test.mjs tests/game-station-clicks.test.mjs tests/management.test.mjs
+          git commit -m "Publish engine, fleet/finance rules, management UI and tests"
+          git push
+      - name: Clean up bundle
+        if: steps.check.outputs.ready == '1'
+        run: |
+          git pull --rebase
+          git rm -r publish
+          git rm .github/workflows/publish-bundle.yml
+          git commit -m "Remove temporary publish bundle"
+          git push
