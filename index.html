@@ -19,22 +19,40 @@
   </div>
 </div>
 
-<div class="zoom">
-  <button id="zoomIn">+</button>
-  <button id="zoomOut">−</button>
+<div class="top-left">
+  <button class="round-btn" id="menuBtn" aria-label="Menu, metas e estatísticas" aria-haspopup="dialog">☰</button>
 </div>
 
-<div class="toast" id="toast"></div>
+<div class="zoom">
+  <button id="centerMap" title="Centrar" aria-label="Centrar no mapa">◎</button>
+  <button id="zoomIn" title="Aumentar zoom" aria-label="Aumentar zoom">+</button>
+  <button id="zoomOut" title="Diminuir zoom" aria-label="Diminuir zoom">−</button>
+</div>
 
-<div class="panel" id="panel">
-  <button class="close" id="closePanel">×</button>
+<div class="save-hint" id="saveHint" aria-live="polite"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<div class="panel" id="panel" role="dialog" aria-labelledby="panelTitle" tabindex="-1">
+  <button class="close" id="closePanel" aria-label="Fechar">×</button>
   <h2 id="panelTitle">Estação</h2>
   <p id="panelInfo"></p>
-  <button class="action" id="actionBtn" disabled>Comprar</button>
+  <div class="panel-buttons">
+    <button class="secondary" id="centerStation" title="Centrar no mapa">Centrar</button>
+    <button class="action" id="actionBtn" disabled>Comprar</button>
+  </div>
 </div>
+
+<div class="panel menu" id="menu" role="dialog" aria-labelledby="menuTitle" tabindex="-1">
+  <button class="close" id="closeMenu" aria-label="Fechar">×</button>
+  <h2 id="menuTitle">A rede</h2>
+  <div id="menuBody"></div>
+</div>
+
+<input type="file" id="importFile" accept="application/json,.json" hidden>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="data/metro-network.js"></script>
+<script src="engine.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
