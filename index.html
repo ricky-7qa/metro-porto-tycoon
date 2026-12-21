@@ -15,15 +15,37 @@
   <div class="money-box">
     <span class="label">DINHEIRO</span>
     <strong id="money">€800</strong>
-    <em id="income">+0 €/s</em>
+    <div class="money-row">
+      <em id="income">+0 €/s</em>
+      <svg class="trend" viewBox="0 0 64 20" aria-hidden="true" focusable="false"><path id="trendLine" d=""/></svg>
+    </div>
+    <div class="goal-chip" id="goalChip" aria-live="polite"></div>
   </div>
 </div>
 
+<div class="event-banner" id="eventBanner" role="status" aria-live="polite" hidden></div>
+
 <div class="top-left">
-  <button class="round-btn" id="menuBtn" aria-label="Menu, metas e estatísticas" aria-haspopup="dialog">☰</button>
+  <button class="round-btn" id="menuBtn" aria-label="Menu, metas e estatísticas" aria-haspopup="dialog" title="Menu">☰</button>
+  <button class="round-btn" id="soundBtn" aria-label="Ligar ou desligar som" aria-pressed="true" title="Som (M)">🔊</button>
+  <button class="round-btn" id="fsBtn" aria-label="Ecrã inteiro" title="Ecrã inteiro (F)">⛶</button>
 </div>
 
+<aside class="side-panel" id="sidePanel" aria-label="Gestão da rede">
+  <div class="side-tabs" role="tablist" aria-label="Secções de gestão">
+    <button type="button" class="side-tab active" id="tabLines" data-tab="lines" role="tab" aria-selected="true">Linhas</button>
+    <button type="button" class="side-tab" id="tabFleet" data-tab="fleet" role="tab" aria-selected="false">Frota</button>
+    <button type="button" class="side-tab" id="tabFinance" data-tab="finance" role="tab" aria-selected="false">Finanças</button>
+  </div>
+  <div class="lines-panel" id="linesPanel" role="tabpanel" aria-labelledby="tabLines"></div>
+  <div class="side-body" id="fleetPanel" role="tabpanel" aria-labelledby="tabFleet" hidden></div>
+  <div class="side-body" id="financePanel" role="tabpanel" aria-labelledby="tabFinance" hidden></div>
+</aside>
+
+<div class="minimap" id="minimap" title="Minimapa: clica para saltar" aria-hidden="true"></div>
+
 <div class="zoom">
+  <button id="speedBtn" class="speed-btn" title="Velocidade do jogo" aria-label="Mudar velocidade do jogo">×1</button>
   <button id="centerMap" title="Centrar" aria-label="Centrar no mapa">◎</button>
   <button id="zoomIn" title="Aumentar zoom" aria-label="Aumentar zoom">+</button>
   <button id="zoomOut" title="Diminuir zoom" aria-label="Diminuir zoom">−</button>
@@ -31,11 +53,14 @@
 
 <div class="save-hint" id="saveHint" aria-live="polite"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="hover-tip" id="hoverTip" role="tooltip"></div>
 
 <div class="panel" id="panel" role="dialog" aria-labelledby="panelTitle" tabindex="-1">
   <button class="close" id="closePanel" aria-label="Fechar">×</button>
   <h2 id="panelTitle">Estação</h2>
+  <div class="panel-lines" id="panelLines"></div>
   <p id="panelInfo"></p>
+  <div class="panel-services" id="panelServices"></div>
   <div class="panel-buttons">
     <button class="secondary" id="centerStation" title="Centrar no mapa">Centrar</button>
     <button class="action" id="actionBtn" disabled>Comprar</button>
@@ -53,6 +78,7 @@
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="data/metro-network.js"></script>
 <script src="engine.js"></script>
+<script src="visuals.js"></script>
 <script src="game.js"></script>
 </body>
 </html>
