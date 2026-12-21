@@ -379,8 +379,7 @@ test("buying a train and installing a station service work from the panels", () 
   assert.match(app.elements.panelServices.innerHTML, /Máquinas Andante/);
   fire(app.elements.panelServices, "click", "[data-service]", { "data-service": "andante" });
   saved = JSON.parse(app.saved.get("mptPlayV6"));
-  assert.equal(saved.services.M5726[0], "andante");
-  assert.equal(saved.services.M5726.length, 1);
+  assert.deepEqual(saved.services.M5726, ["andante"]);
   assert.equal(saved.money, 5000 - 600 - 320);
   assert.match(app.elements.toast.textContent, /Máquinas Andante em Trindade/);
 });
