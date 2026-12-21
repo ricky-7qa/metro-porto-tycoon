@@ -60,14 +60,19 @@ test("a completed line gives +25% to its stations and shows up as a bonus", () =
   assert.deepEqual(engine.completedLines(state).map((l) => l.id), []);
 
   const before = engine.stationIncome("M5726", state); // 5
-  for (const id of lineIds("MD")) state.owned[id] = 1;
+  for (const id of lineIds("MD")) {
+    state.owned[id] = 1;
+    state.lines.MD = state.lines.MD || {};
+    state.lines.MD[id] = 1;
+  }
 
   assert.ok(engine.completedLines(state).some((l) => l.id === "MD"));
   const after = engine.stationBreakdown("M5726", state);
-  // 4 × 1.25 (Trindade) × 1.25 (Linha D completa) = 6.25 → 6
-  assert.equal(after.total, 6);
+  // 4 × 1,25 (Trindade) × 1,25 (Linha D completa) × 1,10 (interface em 2 linhas) = 6,875 → 7
+  assert.equal(after.total, 7);
   assert.ok(after.total > before);
   assert.ok(after.notes.some((n) => /Linha D completa: \+25%/.test(n)));
+  assert.ok(after.notes.some((n) => /Interface em 2 linhas: \+10%/.test(n)));
   assert.ok(engine.activeBonuses(state).some((b) => /Linha D completa/.test(b)));
 });
 
@@ -90,7 +95,7 @@ test("buying a reachable station spends money, adds the edge and reports the rea
 
 test("buying a locked station fails and costs nothing", () => {
   const state = engine.defaultState(1000);
-  const res = engine.buy(state, "M5813"); // Vila d'Este
+  const res = engine.buy(state, "M5777"); // Salgueiros, a meio da Linha D, sem troços abertos
   assert.equal(res.ok, false);
   assert.equal(res.reason, "locked");
   assert.equal(state.money, 500);
@@ -126,7 +131,10 @@ test("offline earnings pay 50% of the income, stop at 2 hours and ignore short g
 test("goals pay their reward once when the target is reached", () => {
   const state = engine.defaultState(1000);
   const maStops = lineIds("MA");
-  for (const id of maStops) state.owned[id] = 1;
+  for (const id of maStops) {
+    state.owned[id] = 1;
+    state.lines.MA[id] = 1;
+  }
   const moneyBefore = state.money;
   const claimed = engine.checkGoals(state);
   const ids = claimed.map((g) => g.id);
@@ -180,7 +188,7 @@ test("reform needs the total earned threshold and keeps a permanent bonus", () =
   assert.ok(engine.activeBonuses(next).some((b) => /Reforma da rede: ×1,15/.test(b)));
 });
 
-test("version 5 saves migrate to version 6 without losing progress", () => {
+test("version 5 and 6 saves migrate to the current version without losing progress", () => {
   const old = {
     version: 5,
     money: 1234,
@@ -197,6 +205,15 @@ test("version 5 saves migrate to version 6 without losing progress", () => {
   assert.equal(s.dark, false);
   assert.equal(s.lastSeen, 5000);
   assert.equal(s.totalEarned, 0);
+  // As estações antigas ficam abertas na primeira linha que usa os troços comprados.
+  assert.deepEqual(s.lines.MA, { M5726: 1, M5713: 1, M5699: 1 });
+  assert.equal(Object.keys(s.lines).length, 1);
+  assert.deepEqual(s.fleet, []);
+  assert.equal(s.fare, "none");
+  assert.equal(s.reputation, 60);
+  assert.equal(s.loan, null);
+  assert.deepEqual(s.upgrades, { tariff: 0, speed: 0, wear: 0 });
+  assert.equal(engine.migrate({ version: 6, owned: { M5726: 1, M5713: 1 } }, 6000).version, SAVE_VERSION);
 });
 
 test("normalize fixes bad fields and drops unknown stations and edges", () => {
